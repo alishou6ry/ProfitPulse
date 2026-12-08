@@ -1,0 +1,10 @@
+{
+  "name": "profitpulse-team15-pd3",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GIU BINF301 Team 15 — ProfitPulse multi-page vanilla JavaScript demo",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

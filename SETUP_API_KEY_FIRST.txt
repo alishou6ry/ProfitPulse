@@ -1,0 +1,34 @@
+PROFITPULSE -- REAL KEYED CURRENCYAPI.COM INTEGRATION
+
+This is the UPDATED FULL WEBSITE. Use this folder instead of the older starter.
+
+1) Visit https://app.currencyapi.com and create an account.
+   Start with FREE to compare the provider rate first; paid plans are optional.
+2) In the provider dashboard, copy the API key (App > Dashboard).
+3) STOP THE OLD PYTHON SERVER FIRST (Ctrl+C in its Command Prompt).
+       Important: the old `py -m http.server` is NOT safe for secret key files.
+    4) In the SAME folder as index.html, create a text document named exactly:
+       CURRENCYAPI_KEY.txt
+   Put the API key on the first line only. Save the file. Keep it private.
+   Make sure Windows didn't name it CURRENCYAPI_KEY.txt.txt.
+4) Stop the old server in Command Prompt with Ctrl+C.
+5) Open this new website folder in File Explorer, click its address bar,
+   type cmd and press Enter.
+6) In the Command Prompt type:
+       py run_profitpulse_server.py
+   (NOT py -m http.server 8000 -- that old command doesn't handle private API keys.)
+7) Open http://localhost:8000/supplier-fx.html in Chrome, press Ctrl+Shift+R.
+   Choose USD, EUR, JPY, SAR or any other supported currency.
+   Click Update rates. Verify source and official last-updated timestamp.
+8) Don't send the API key to ChatGPT, classmates or your GitHub repo.
+   CURRENCYAPI_KEY.txt is excluded by .gitignore.
+   Remove it from any ZIP submitted to GIU as well.
+
+For a hosted public website later, use a proper hosting backend with an
+environment secret. This local server binds 127.0.0.1 for local demo use.
+
+Prices may change: https://currencyapi.com/pricing/
+Provider API documentation: https://currencyapi.com/docs/latest/
+Provider input: base_currency=EGP. Each currency quote is inverted to EGP
+because API says: value = units of CODE per ONE EGP.
+Example: if provider USD value=0.0185, 1 USD = 1/0.0185 = 54.05405 EGP.
