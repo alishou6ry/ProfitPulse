@@ -1,9 +1,5 @@
 .DS_Store
 Thumbs.db
-node_modules/
 *.log
-__pycache__/
 .env
-
-# PRIVATE FX API KEY -- never commit or submit
-CURRENCYAPI_KEY.txt
+*KEY*.txt

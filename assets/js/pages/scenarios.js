@@ -1,20 +1,85 @@
-// Feature 7: What-If Scenarios — Selim Tamer, 19001522
-import {renderShell,FORECAST_KEY,money,monthLabel,inputNumber,alertBox,safe} from '../core.js';
-import {cashProjection,adjustedProjection,firstNegativeMonth} from '../calculations.js';
-renderShell({active:'scenarios.html',title:'Scenarios',subtitle:'Compare alternative financial plans',owner:'Selim Tamer · 19001522',content:`
-<div class="grid grid-3 gap-bottom" id="scenario-metrics"></div>
-<div class="grid cols-main gap-bottom"><section class="card"><div class="card-heading"><div><h2>Cash at month six</h2><p>Base forecast compared with your adjusted forecast</p></div></div><div id="scenario-chart"></div><div id="scenario-alert" class="gap-top"></div></section><section class="card"><div class="card-heading"><h2>Adjust assumptions</h2></div><form id="scenario-form" novalidate><div class="field"><label for="sc-revenue">Revenue change (%) *</label><input id="sc-revenue" type="number" min="-100" max="100" step="0.5" value="-10"><div class="helper">Allowed: −100% to +100%</div></div><div class="field"><label for="sc-cost">Expense change (%) *</label><input id="sc-cost" type="number" min="-100" max="200" step="0.5" value="5"><div class="helper">Allowed: −100% to +200%</div></div><div id="scenario-error" class="form-error" role="status"></div><div class="actions"><button type="submit" class="btn primary">Apply scenario</button><button id="scenario-reset" type="button" class="btn">Reset scenario</button></div><div class="line-divider"></div><a href="./cash-runway.html" class="btn full">← Back to runway</a></form></section></div>
-<section class="card"><div class="card-heading"><div><h2>Six-month comparison</h2><p>Original and modified cash balances shown for every month.</p></div></div><div class="table-scroll"><table><thead><tr><th>Month</th><th>Base balance</th><th>Scenario balance</th><th>Difference</th></tr></thead><tbody id="scenario-table"></tbody></table></div></section>`});
-const $=id=>document.getElementById(id);let base;try{base=JSON.parse(localStorage.getItem(FORECAST_KEY)||'null')}catch{base=null}
-function noBase(){const msg=alertBox('No valid base cash forecast found. Open Cash runway and calculate a forecast first.','warning');$('scenario-metrics').innerHTML=msg;$('scenario-chart').innerHTML='';$('scenario-table').innerHTML='';$('scenario-alert').innerHTML='';$('scenario-error').textContent='';}
-function calc(){if(!base||!['starting','inflow','outflow'].every(k=>Number.isFinite(base[k]))||!base.startMonth){noBase();return;}
- $('scenario-error').textContent='';try{const rp=Number($('sc-revenue').value),cp=Number($('sc-cost').value);if($('sc-revenue').value.trim()===''||$('sc-cost').value.trim()==='')throw new Error('Enter both scenario percentages.');
- const original=cashProjection(base.starting,base.inflow,base.outflow,base.startMonth),adjusted=adjustedProjection(base,rp,cp);
- const baseFinal=original.at(-1).ending,adjustedFinal=adjusted.at(-1).ending,difference=adjustedFinal-baseFinal;
- $('scenario-metrics').innerHTML=[['Base case',baseFinal],['Adjusted scenario',adjustedFinal],['Month-six difference',difference]].map(([title,value],i)=>`<div class="card compact"><div class="metric-label">${title}</div><div class="metric-value ${value<0?'danger':i===2&&value>0?'positive':''}">${money(value)}</div><div class="metric-note">${i===0?'Original cash runway':i===1?`Revenue ${rp>=0?'+':''}${rp}% · costs ${cp>=0?'+':''}${cp}%`:'Scenario minus base case'}</div></div>`).join('');
- const max=Math.max(1,...original.map((r,i)=>Math.abs(r.ending)),...adjusted.map(r=>Math.abs(r.ending)));
- $('scenario-chart').innerHTML=`<div class="bar-chart" style="--chart-height:170px">${original.map((r,i)=>`<div class="bar-group"><div class="bar-stack"><div class="bar bar-primary" style="height:${Math.max(3,Math.abs(r.ending)/max*100)}%" title="Base: ${money(r.ending)}"></div><div class="bar ${adjusted[i].ending<0?'bar-negative':'bar-secondary'}" style="height:${Math.max(3,Math.abs(adjusted[i].ending)/max*100)}%" title="Scenario: ${money(adjusted[i].ending)}"></div></div><span>${safe(new Date(r.month+'-01T12:00:00').toLocaleDateString('en-GB',{month:'short'}))}</span></div>`).join('')}</div><div class="legend gap-top"><span>Base</span><span>Adjusted</span></div>`;
- $('scenario-alert').innerHTML=firstNegativeMonth(adjusted)?alertBox(`Warning: cash becomes negative in ${monthLabel(firstNegativeMonth(adjusted))} in this scenario.`,'error'):alertBox('Scenario balances remain nonnegative over the six-month forecast.','success');
- $('scenario-table').innerHTML=original.map((r,i)=>`<tr><td>${safe(monthLabel(r.month))}</td><td class="${r.ending<0?'table-negative':''}">${money(r.ending)}</td><td class="${adjusted[i].ending<0?'table-negative':''}">${money(adjusted[i].ending)}</td><td class="${adjusted[i].ending-r.ending<0?'table-negative':''}">${money(adjusted[i].ending-r.ending)}</td></tr>`).join('');
- }catch(err){$('scenario-error').textContent=err.message;$('scenario-metrics').innerHTML=alertBox('Invalid scenario. No results shown.','warning');$('scenario-chart').innerHTML='';$('scenario-table').innerHTML='';$('scenario-alert').innerHTML='';}}
-$('scenario-form').addEventListener('submit',e=>{e.preventDefault();calc()});$('scenario-reset').addEventListener('click',()=>{$('sc-revenue').value='0';$('sc-cost').value='0';calc()});calc();
+// Selim Tamer · 19001522
+const revenueChange = document.querySelector("#sc-revenue");
+const costChange = document.querySelector("#sc-cost");
+const warning = document.querySelector("#scenario-warning");
+const scenarioMessage = document.querySelector("#scenario-alert");
+
+function showBalance(selector, amount) {
+  const output = document.querySelector(selector);
+  output.textContent = money(amount);
+  output.classList.toggle("danger", amount < 0);
+  output.classList.toggle("positive", selector === "#difference" && amount > 0);
+}
+
+function signedPercent(value) {
+  return (value >= 0 ? "+" : "") + value + "%";
+}
+
+function compareScenarios() {
+  const plan = readForecast();
+  const table = document.querySelector("#scenario-table");
+  const errorBox = document.querySelector("#scenario-error");
+  table.textContent = "";
+  errorBox.textContent = "";
+  warning.hidden = true;
+
+  try {
+    if (!plan) throw new Error("No valid base cash forecast found. Open Cash runway and calculate a forecast first.");
+    if (!revenueChange.value || !costChange.value) throw new Error("Enter both scenario percentages.");
+    if (!revenueChange.validity.valid || !costChange.validity.valid) {
+      throw new Error("Scenario changes must stay within the allowed ranges.");
+    }
+
+    // Change only the monthly flows. Never overwrite the saved runway.
+    const sales = revenueChange.valueAsNumber;
+    const costs = costChange.valueAsNumber;
+    const base = cashProjection(plan);
+    const changed = cashProjection({
+      starting: plan.starting,
+      startMonth: plan.startMonth,
+      inflow: plan.inflow * (1 + sales / 100),
+      outflow: plan.outflow * (1 + costs / 100)
+    });
+
+    showBalance("#base-final", base[5].ending);
+    showBalance("#adjusted-final", changed[5].ending);
+    showBalance("#difference", changed[5].ending - base[5].ending);
+    document.querySelector("#changes").textContent = "Revenue " + signedPercent(sales) + " · costs " + signedPercent(costs);
+    updateChart(base.map(row => row.month), base.map(row => row.ending),
+      changed.map(row => row.ending), ["Base", "Scenario"]);
+
+    for (let i = 0; i < 6; i++) {
+      const original = base[i].ending;
+      const adjusted = changed[i].ending;
+      const row = addRow(table, [monthLabel(base[i].month), money(original), money(adjusted), money(adjusted - original)]);
+      if (original < 0) row.cells[1].className = "table-negative";
+      if (adjusted < 0) row.cells[2].className = "table-negative";
+      if (adjusted < original) row.cells[3].className = "table-negative";
+    }
+
+    const firstLoss = changed.find(row => row.ending < 0);
+    if (firstLoss) {
+      showMessage(scenarioMessage, "Warning: cash becomes negative in " + monthLabel(firstLoss.month) + " in this scenario.", "error");
+    } else {
+      showMessage(scenarioMessage, "Scenario balances remain nonnegative over the six-month forecast.", "success");
+    }
+  } catch (error) {
+    warning.hidden = false;
+    warning.textContent = plan ? "Invalid scenario. No results shown." : error.message;
+    if (plan) errorBox.textContent = error.message;
+  }
+  document.querySelector("#scenario-metrics").hidden = !warning.hidden;
+  document.querySelector("#scenario-chart").hidden = !warning.hidden;
+  scenarioMessage.hidden = !warning.hidden;
+}
+
+document.querySelector("#scenario-form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  compareScenarios();
+});
+document.querySelector("#scenario-reset").addEventListener("click", function () {
+  revenueChange.value = "0";
+  costChange.value = "0";
+  compareScenarios();
+});
+compareScenarios();

@@ -9,7 +9,180 @@
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="./assets/js/pages/revenue.js"></script>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="./assets/img/profitpulse-logo.png" width="38" height="38" alt="ProfitPulse">
+      <div><strong>ProfitPulse</strong><small>FINANCIAL WORKSPACE</small></div>
+    </div>
+    <div class="workspace">
+      <span class="eyebrow">WORKSPACE</span>
+      <strong>North Star Café</strong>
+      <small>EGP · Egypt</small>
+    </div>
+    <div class="nav-title">WORKSPACE TOOLS</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a class="side-link" href="./index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="side-link" href="./health.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Financial health</span>
+      </a>
+      <a class="side-link active" aria-current="page" href="./revenue.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 12h5M3 9h18"/></svg>
+        <span>Revenue</span>
+      </a>
+      <a class="side-link" href="./expense-entry.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"/></svg>
+        <span>Record expense</span>
+      </a>
+      <a class="side-link" href="./spending-review.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9zM13 3v8h8a9 9 0 0 0-8-8"/></svg>
+        <span>Spending review</span>
+      </a>
+      <a class="side-link" href="./break-even.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+        <span>Break-even</span>
+      </a>
+      <a class="side-link" href="./cash-runway.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 7-7 4 4 7-7M15 7h6v6"/></svg>
+        <span>Cash runway</span>
+      </a>
+      <a class="side-link" href="./scenarios.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+        <span>Scenarios</span>
+      </a>
+      <a class="side-link" href="./supplier-fx.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c6 5 6 13 0 18M12 3c-6 5-6 13 0 18"/></svg>
+        <span>Supplier FX</span>
+      </a>
+    </nav>
+    <footer class="sidebar-bottom">
+      <strong>TEAM 15 · BINF301</strong>
+      <span>Illustrative financial figures</span>
+      <div class="sidebar-bottom-actions">
+        <button class="text-button" id="reset-demo" type="button">Restore demo data</button>
+      </div>
+    </footer>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+  <main class="main">
+    <header class="topbar">
+      <button type="button" id="mobile-menu" class="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <span>North Star Café <b>/</b> Revenue</span>
+      <div class="topbar-meta">NOV 2026 <span class="demo-pill">DEMO</span></div>
+    </header>
+    <div class="main-inner">
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">WORKSPACE <span>/</span> Revenue</div>
+          <h1>Revenue</h1>
+          <p>Income, payments and sales records</p>
+        </div>
+        <div class="owner">Mohamed Adel · 19002015</div>
+      </div>
+      <p id="storage-warning" class="alert alert-warning" role="alert" hidden></p>
+      <div class="grid cols-form">
+        <section class="card">
+          <div class="card-heading">
+            <div>
+              <h2>Revenue ledger</h2>
+              <p>Saved sales and income records</p>
+            </div>
+          </div>
+          <div class="row gap-bottom">
+            <div class="field month-filter">
+              <label for="revenue-month">Month</label>
+              <input id="revenue-month" type="month" value="2026-11">
+            </div>
+            <div class="field source-filter">
+              <label for="revenue-source">Source</label>
+              <select id="revenue-source">
+                <option value="">All channels</option>
+                <option>In-store</option>
+                <option>Online</option>
+                <option>Wholesale</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <button type="button" class="btn" id="clear-filters">Clear filters</button>
+          </div>
+          <div class="large-value" id="revenue-total"></div>
+          <p class="muted" id="revenue-subtitle"></p>
+          <div id="revenue-chart" class="bar-chart gap-bottom">
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Channel</th><th>Reference</th><th>Amount</th></tr>
+              </thead>
+              <tbody id="revenue-rows"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-heading"><h2>New income</h2></div>
+          <form id="revenue-form" novalidate>
+            <div class="field">
+              <label for="rev-date">Date *</label>
+              <input type="date" id="rev-date" value="2026-11-27" required>
+            </div>
+            <div class="field">
+              <label for="rev-source">Source *</label>
+              <select id="rev-source" required>
+                <option>In-store</option>
+                <option>Online</option>
+                <option>Wholesale</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="rev-ref">Reference</label>
+              <input id="rev-ref" placeholder="e.g. INV-209" maxlength="60">
+            </div>
+            <div class="field">
+              <label for="rev-amount">Amount (EGP) *</label>
+              <input id="rev-amount" type="number" min="0.01" step="0.01" placeholder="12500" required>
+            </div>
+            <div class="field">
+              <label for="rev-notes">Notes</label>
+              <textarea id="rev-notes" maxlength="250" placeholder="Optional notes"></textarea>
+            </div>
+            <div id="revenue-error" class="form-error" role="status"></div>
+            <button class="btn primary full" type="submit">Save revenue</button>
+            <div class="helper">Positive amounts only. Saved records update the financial dashboard automatically.</div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="./assets/js/core.js"></script>
+  <script src="./assets/js/calculations.js"></script>
+  <script src="./assets/js/pages/revenue.js"></script>
 </body>
 </html>

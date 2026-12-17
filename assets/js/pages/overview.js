@@ -1,10 +1,25 @@
-// Team-shared homepage / navigation. Linked to all eight member-owned screens.
-import {renderShell,getStore,statsForMonth,money,shortMoney,monthRecords,monthLabel,dateLabel,safe,alertBox,FORECAST_KEY,DEMO_FORECAST} from '../core.js';
-const s=getStore(),month='2026-11',stats=statsForMonth(month);
-let forecast=DEMO_FORECAST;try{forecast=JSON.parse(localStorage.getItem(FORECAST_KEY))||DEMO_FORECAST}catch{}
-const latest=[...s.revenues.map(x=>({...x,kind:'Revenue'})),...s.expenses.map(x=>({...x,kind:'Expense'}))].filter(x=>x.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,6);
-renderShell({active:'index.html',title:'Overview',subtitle:'Workspace overview',content:`
-<div class="grid cols-main gap-bottom"><section class="card"><div class="metric-label">AVAILABLE CASH</div><div class="large-value">${money(forecast.starting)}</div><p class="muted">Illustrative available operating balance; update the runway assumptions for your own forecast.</p><div class="line-divider"></div><div class="between"><span>November operating movement</span><strong class="${stats.profit<0?'danger':'positive'}">${stats.profit<0?'−':'+'} ${money(Math.abs(stats.profit))}</strong></div></section>
-<section class="card"><div class="card-heading"><h2>To review</h2><span class="status status-warning">3 OPEN</span></div><div class="stack"><div class="between"><div><strong>Supplier invoice</strong><div class="muted">Estimate the EGP cost using a fetched rate</div></div><a class="action-link" href="./supplier-fx.html">Open</a></div><div class="line-divider"></div><div class="between"><div><strong>Category allocation</strong><div class="muted">Review recorded business spending</div></div><a class="action-link" href="./spending-review.html">Open</a></div><div class="line-divider"></div><div class="between"><div><strong>Cash forecast</strong><div class="muted">Review the next six months</div></div><a class="action-link" href="./cash-runway.html">Open</a></div></div></section></div>
-<div class="section-heading"><h2>Quick actions</h2></div><div class="quick-actions gap-bottom"><a href="./revenue.html">+ Record revenue</a><a href="./expense-entry.html">+ New expense</a><a href="./break-even.html">Run break-even</a><a href="./supplier-fx.html">Supplier exchange</a><a href="./cash-runway.html">Cash forecast</a></div>
-<section class="card"><div class="card-heading"><div><h2>Recent activity</h2><p class="muted">Financial records for ${monthLabel(month)} · All values are demo data</p></div></div><div class="table-scroll"><table><thead><tr><th>Date</th><th>Activity</th><th>Source</th><th>Amount</th></tr></thead><tbody>${latest.length?latest.map(x=>`<tr><td>${safe(dateLabel(x.date))}</td><td>${safe(x.kind==='Revenue'?(x.source+' sales'):x.description)}</td><td>${safe(x.kind)}</td><td class="${x.kind==='Revenue'?'positive':'danger'}">${x.kind==='Revenue'?'+':'−'} ${money(x.amount)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">No recent activity.</td></tr>'}</tbody></table></div></section>`});
+// Shared overview for the November demo workspace
+const records = readRecords();
+const forecast = readForecast();
+const sales = forMonth(records.revenues, START_MONTH);
+const expenses = forMonth(records.expenses, START_MONTH);
+const profit = sum(sales) - sum(expenses);
+const movement = document.querySelector("#movement");
+
+document.querySelector("#available-cash").textContent = forecast ? money(forecast.starting) : "Unavailable";
+movement.textContent = (profit < 0 ? "− " : "+ ") + money(Math.abs(profit));
+movement.className = profit < 0 ? "danger" : "positive";
+
+const activity = document.querySelector("#recent-activity");
+const latest = sales.concat(expenses).sort(newestFirst).slice(0, 6);
+for (const item of latest) {
+  const sale = Boolean(item.source);
+  const row = addRow(activity, [
+    dateLabel(item.date),
+    sale ? item.source + " sales" : item.description,
+    sale ? "Revenue" : "Expense",
+    (sale ? "+ " : "− ") + money(item.amount)
+  ]);
+  row.cells[3].className = sale ? "positive" : "danger";
+}
+if (!latest.length) emptyRow(activity, "No recent activity.");

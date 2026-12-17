@@ -9,7 +9,180 @@
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="./assets/js/pages/scenarios.js"></script>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="./assets/img/profitpulse-logo.png" width="38" height="38" alt="ProfitPulse">
+      <div><strong>ProfitPulse</strong><small>FINANCIAL WORKSPACE</small></div>
+    </div>
+    <div class="workspace">
+      <span class="eyebrow">WORKSPACE</span>
+      <strong>North Star Café</strong>
+      <small>EGP · Egypt</small>
+    </div>
+    <div class="nav-title">WORKSPACE TOOLS</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a class="side-link" href="./index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="side-link" href="./health.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Financial health</span>
+      </a>
+      <a class="side-link" href="./revenue.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 12h5M3 9h18"/></svg>
+        <span>Revenue</span>
+      </a>
+      <a class="side-link" href="./expense-entry.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"/></svg>
+        <span>Record expense</span>
+      </a>
+      <a class="side-link" href="./spending-review.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9zM13 3v8h8a9 9 0 0 0-8-8"/></svg>
+        <span>Spending review</span>
+      </a>
+      <a class="side-link" href="./break-even.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+        <span>Break-even</span>
+      </a>
+      <a class="side-link" href="./cash-runway.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 7-7 4 4 7-7M15 7h6v6"/></svg>
+        <span>Cash runway</span>
+      </a>
+      <a class="side-link active" aria-current="page" href="./scenarios.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+        <span>Scenarios</span>
+      </a>
+      <a class="side-link" href="./supplier-fx.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c6 5 6 13 0 18M12 3c-6 5-6 13 0 18"/></svg>
+        <span>Supplier FX</span>
+      </a>
+    </nav>
+    <footer class="sidebar-bottom">
+      <strong>TEAM 15 · BINF301</strong>
+      <span>Illustrative financial figures</span>
+      <div class="sidebar-bottom-actions">
+        <button class="text-button" id="reset-demo" type="button">Restore demo data</button>
+      </div>
+    </footer>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+  <main class="main">
+    <header class="topbar">
+      <button type="button" id="mobile-menu" class="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <span>North Star Café <b>/</b> Scenarios</span>
+      <div class="topbar-meta">NOV 2026 <span class="demo-pill">DEMO</span></div>
+    </header>
+    <div class="main-inner">
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">WORKSPACE <span>/</span> Scenarios</div>
+          <h1>Scenarios</h1>
+          <p>Compare alternative financial plans</p>
+        </div>
+        <div class="owner">Selim Tamer · 19001522</div>
+      </div>
+      <p id="storage-warning" class="alert alert-warning" role="alert" hidden></p>
+      <p id="scenario-warning" class="alert alert-warning" role="status" hidden></p>
+      <div class="grid grid-3 gap-bottom" id="scenario-metrics">
+        <div class="card compact">
+          <div class="metric-label">Base case</div>
+          <div class="metric-value" id="base-final"></div>
+          <div class="metric-note">Original cash runway</div>
+        </div>
+        <div class="card compact">
+          <div class="metric-label">Adjusted scenario</div>
+          <div class="metric-value" id="adjusted-final"></div>
+          <div class="metric-note" id="changes"></div>
+        </div>
+        <div class="card compact">
+          <div class="metric-label">Month-six difference</div>
+          <div class="metric-value" id="difference"></div>
+          <div class="metric-note">Scenario minus base case</div>
+        </div>
+      </div>
+      <div class="grid cols-main gap-bottom">
+        <section class="card">
+          <div class="card-heading">
+            <div>
+              <h2>Cash at month six</h2>
+              <p>Base forecast compared with your adjusted forecast</p>
+            </div>
+          </div>
+          <div id="scenario-chart">
+            <div class="bar-chart">
+              <div class="bar-group">
+                <div class="bar-stack"><div class="bar bar-primary"></div><div class="bar bar-secondary"></div></div>
+                <span></span>
+              </div>
+              <div class="bar-group">
+                <div class="bar-stack"><div class="bar bar-primary"></div><div class="bar bar-secondary"></div></div>
+                <span></span>
+              </div>
+              <div class="bar-group">
+                <div class="bar-stack"><div class="bar bar-primary"></div><div class="bar bar-secondary"></div></div>
+                <span></span>
+              </div>
+              <div class="bar-group">
+                <div class="bar-stack"><div class="bar bar-primary"></div><div class="bar bar-secondary"></div></div>
+                <span></span>
+              </div>
+              <div class="bar-group">
+                <div class="bar-stack"><div class="bar bar-primary"></div><div class="bar bar-secondary"></div></div>
+                <span></span>
+              </div>
+              <div class="bar-group">
+                <div class="bar-stack"><div class="bar bar-primary"></div><div class="bar bar-secondary"></div></div>
+                <span></span>
+              </div>
+            </div>
+            <div class="legend gap-top"><span>Base</span><span>Adjusted</span></div>
+          </div>
+          <div class="gap-top"><div id="scenario-alert" role="status"></div></div>
+        </section>
+        <section class="card">
+          <div class="card-heading"><h2>Adjust assumptions</h2></div>
+          <form id="scenario-form" novalidate>
+            <div class="field">
+              <label for="sc-revenue">Revenue change (%) *</label>
+              <input id="sc-revenue" type="number" min="-100" max="100" step="any" value="-10" required>
+              <div class="helper">Allowed: −100% to +100%</div>
+            </div>
+            <div class="field">
+              <label for="sc-cost">Expense change (%) *</label>
+              <input id="sc-cost" type="number" min="-100" max="200" step="any" value="5" required>
+              <div class="helper">Allowed: −100% to +200%</div>
+            </div>
+            <div id="scenario-error" class="form-error" role="status"></div>
+            <div class="actions">
+              <button type="submit" class="btn primary">Apply scenario</button>
+              <button id="scenario-reset" type="button" class="btn">Reset scenario</button>
+            </div>
+            <div class="line-divider"></div>
+            <a href="./cash-runway.html" class="btn full">← Back to runway</a>
+          </form>
+        </section>
+      </div>
+      <section class="card">
+        <div class="card-heading">
+          <div>
+            <h2>Six-month comparison</h2>
+            <p>Original and modified cash balances shown for every month.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Month</th><th>Base balance</th><th>Scenario balance</th><th>Difference</th></tr>
+            </thead>
+            <tbody id="scenario-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="./assets/js/core.js"></script>
+  <script src="./assets/js/calculations.js"></script>
+  <script src="./assets/js/pages/scenarios.js"></script>
 </body>
 </html>

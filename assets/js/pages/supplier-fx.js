@@ -1,123 +1,177 @@
-// Feature 8: Supplier FX — Ali Shoukry, 19001391
-// Key-authenticated currencyapi.com rates via secure local Python proxy.
-import {renderShell, money, inputNumber, alertBox} from '../core.js';
-import {calculateSupplierCost} from '../calculations.js';
-import {loadEGPRates, getQuotedEGPRate, availableCurrencies, currencyLabel} from '../fx-api.js';
+// Ali Shoukry · 19001391
+const endpoint = "https://open.er-api.com/v6/latest/USD";
+const rateKey = "profitpulse.team15.dailyUSD";
+const updateButton = document.querySelector("#fx-update");
+const convertButton = document.querySelector("#fx-convert");
+const currency = document.querySelector("#fx-from");
+const search = document.querySelector("#fx-search");
+const invoice = document.querySelector("#fx-invoice");
+const fees = document.querySelector("#fx-fees");
+const statusBox = document.querySelector("#fx-status");
+const updated = document.querySelector("#fx-updated");
+const total = document.querySelector("#fx-total");
+const summary = document.querySelector("#fx-summary");
+const breakdown = document.querySelector("#fx-breakdown");
+const count = document.querySelector("#fx-count");
+const popular = ["USD", "EUR", "GBP", "AED", "SAR", "KWD", "QAR", "BHD", "OMR", "CAD", "AUD", "CHF", "JPY", "CNY", "INR", "TRY"];
+let quote = null;
+let selected = "USD";
 
-renderShell({active:'supplier-fx.html',title:'Supplier FX',subtitle:'Foreign supplier cost estimator',owner:'Ali Shoukry · 19001391',content:`
-<div class="grid cols-form"><section class="card"><div class="card-heading"><div><h2>Supplier invoice</h2><p>Convert a supplier invoice to EGP using currencyapi.com data (API key kept on the server).</p></div></div>
-<div class="field"><label for="fx-invoice">Invoice amount *</label><input id="fx-invoice" type="number" step="any" min="0" value="1000"></div>
-<div class="field"><label for="fx-search">Find a currency</label><input id="fx-search" type="search" autocomplete="off" placeholder="Search by code or name, e.g. EUR, rupee…" aria-describedby="fx-count"></div>
-<div class="field"><label for="fx-from">From currency *</label><select id="fx-from" disabled aria-describedby="fx-count"><option value="">Loading supported currencies…</option></select><div class="helper" id="fx-count">Retrieving available currencies from the live rate provider…</div></div>
-<div class="field"><label for="fx-to">To currency</label><input id="fx-to" value="EGP — Egyptian Pound" disabled></div>
-<div class="field"><label for="fx-fees">Shipping &amp; fees (EGP)</label><input id="fx-fees" type="number" step="0.01" min="0" value="1500"></div>
-<div class="actions"><button id="fx-update" type="button" class="btn">Update rates</button><button id="fx-convert" type="button" class="btn primary" disabled>Estimate total cost</button></div>
-<div class="gap-top" id="fx-status" role="status" aria-live="polite"></div><div class="helper">Rates depend on your currencyapi plan (daily, hourly or 60-second updates). Reference rates are not guaranteed bank quotes.</div></section>
-<section class="card"><div class="card-heading"><h2>Estimated supplier cost</h2></div>
-<div id="fx-results"><div class="big-number-card"><div class="large-value accent" style="font-size:26px">Awaiting live rates</div><p class="muted">Rates must load before conversion.</p></div></div>
-<div class="line-divider"></div><div id="fx-updated" class="note">No rate data loaded.</div>
-<div class="footer-attribution" id="fx-attribution"><a href="https://currencyapi.com" target="_blank" rel="noopener noreferrer">Live rate data: currencyapi.com</a> · Official provider timestamp shown above</div></section></div>`});
-
-const $ = id => document.getElementById(id);
-let quote = null, currentCurrency = 'USD', currentRate = null, requestId = 0;
-const popular = ['USD','EUR','GBP','AED','SAR','KWD','QAR','BHD','OMR','CAD','AUD','CHF','JPY','CNY','INR','TRY'];
-
-function clearResult(message = 'Rates must load before conversion.') {
-  currentRate = null;
-  $('fx-convert').disabled = true;
-  $('fx-results').innerHTML = `<div class="big-number-card"><div class="large-value accent" style="font-size:26px">Rate unavailable</div><p class="muted">${message}</p></div>`;
+function validRate(value) {
+  return Number.isFinite(value) && value > 0;
 }
 
-function renderCurrencies() {
-  if (!quote) return;
-  const filter = $('fx-search').value.trim().toLowerCase();
-  const codes = availableCurrencies(quote);
-  const matching = codes.filter(code => !filter || code.toLowerCase().includes(filter) || currencyLabel(code).toLowerCase().includes(filter));
-  const ranked = [...matching].sort((a,b) => {
-    const ap = popular.indexOf(a), bp = popular.indexOf(b);
-    return ap >= 0 && bp < 0 ? -1 : bp >= 0 && ap < 0 ? 1 : ap >= 0 && bp >= 0 ? ap-bp : a.localeCompare(b);
-  });
-  const select = $('fx-from');
-  select.replaceChildren();
-  if (!ranked.length) {
-    select.add(new Option('No matching currencies', ''));
-    select.disabled = true;
-    clearResult('Try a different currency search.');
-  } else {
-    for (const code of ranked) select.add(new Option(currencyLabel(code), code));
-    select.disabled = false;
-    if (ranked.includes(currentCurrency)) select.value = currentCurrency;
-    else { currentCurrency = ranked[0]; select.value = currentCurrency; }
-  }
-  $('fx-count').textContent = `${ranked.length} matching · ${codes.length} currencies available from ${quote.provider}.`;
-  if (ranked.length) displayCurrentQuote();
+function validQuote(data) {
+  return data && data.result === "success" && data.base_code === "USD" &&
+    data.rates && data.rates.USD === 1 && validRate(data.rates.EGP) &&
+    typeof data.time_last_update_utc === "string" &&
+    Date.parse(data.time_last_update_utc) === data.time_last_update_unix * 1000 &&
+    validRate(data.time_last_update_unix) && validRate(data.time_next_update_unix) &&
+    data.time_last_update_unix * 1000 <= Date.now() && data.time_next_update_unix * 1000 > Date.now();
 }
 
-function displayCurrentQuote() {
-  if (!quote || !currentCurrency) return;
-  try {
-    currentRate = getQuotedEGPRate(quote.rates, currentCurrency);
-    $('fx-convert').disabled = false;
-    const fmt = currentRate.toLocaleString('en-EG',{maximumSignificantDigits:10});
-    $('fx-updated').textContent = `1 ${currentCurrency} = ${fmt} EGP · Source: ${quote.provider} · Published: ${quote.updated} · Retrieved: ${new Date(quote.fetchedAt).toLocaleString('en-GB')}`;
-    calculate();
-  } catch(error) {
-    clearResult(error.message);
-    $('fx-status').innerHTML = alertBox(error.message, 'error');
-  }
+function clearEstimate(title, message) {
+  total.classList.add("placeholder");
+  total.textContent = title;
+  summary.textContent = message;
+  breakdown.hidden = true;
 }
 
 function calculate() {
-  if (!quote || !currentRate || !$('fx-from').value) {
-    $('fx-status').innerHTML = alertBox('No live rate is available. Press Update rates first.', 'error');
+  const code = currency.value;
+  if (!validQuote(quote) || !validRate(quote.rates[code])) {
+    clearEstimate("Rate unavailable", "Choose a supported currency and update the rates.");
+    updated.textContent = "No current rate selected.";
+    convertButton.disabled = true;
+    showMessage(statusBox, "Rate unavailable. Check the currency or update rates.", "error");
     return;
   }
+
+  // Both rates are quoted per US dollar. Dividing cancels the USD units.
+  const rate = quote.rates.EGP / quote.rates[code];
+  const label = "1 " + code + " = " + rate.toLocaleString("en-EG", { maximumSignificantDigits: 10 }) + " EGP";
+  updated.textContent = label + " · Source: ExchangeRate-API · Published: " + quote.time_last_update_utc;
+  convertButton.disabled = false;
+
   try {
-    const invoice = inputNumber($('fx-invoice').value,{label:'Invoice amount'});
-    const shipping = inputNumber($('fx-fees').value,{allowZero:true,label:'Shipping and fees'});
-    const result = calculateSupplierCost(invoice,currentRate,shipping);
-    if (!Number.isFinite(result.totalEGP) || !Number.isFinite(result.invoiceEGP)) throw new Error('The total is too large to calculate.');
-    $('fx-results').innerHTML = `<div class="big-number-card"><div class="large-value accent">${money(result.totalEGP)}</div><div class="muted">Includes ${money(shipping)} estimated shipping and fees</div></div><div class="between gap-bottom"><span>Exchange rate used</span><strong>1 ${currentCurrency} = ${currentRate.toLocaleString('en-EG',{maximumSignificantDigits:9})} EGP</strong></div><div class="between gap-bottom"><span>Invoice amount</span><strong>${money(result.invoiceEGP)}</strong></div><div class="between"><span>Shipping and fees</span><strong>${money(shipping)}</strong></div>`;
-    $('fx-status').innerHTML = alertBox(`Estimated with ${quote.provider} reference rates (published ${quote.updated}).`, 'success');
-  } catch(error) {
-    $('fx-results').innerHTML = '<p class="muted">Enter valid amounts to calculate the invoice.</p>';
-    $('fx-status').innerHTML = alertBox(error.message, 'error');
+    const amount = readAmount("#fx-invoice");
+    if (amount <= 0) throw new Error("Invoice amount must be greater than zero.");
+    const shipping = readAmount("#fx-fees");
+    const subtotal = amount * rate;
+    if (!Number.isSafeInteger(cents(subtotal + shipping))) throw new Error("The total is too large.");
+    total.classList.remove("placeholder");
+    total.textContent = money(subtotal + shipping);
+    summary.textContent = "Includes " + money(shipping) + " estimated shipping and fees";
+    document.querySelector("#fx-rate").textContent = label;
+    document.querySelector("#fx-subtotal").textContent = money(subtotal);
+    document.querySelector("#fx-shipping").textContent = money(shipping);
+    breakdown.hidden = false;
+    showMessage(statusBox, "Estimated with ExchangeRate-API reference rates (published " +
+      quote.time_last_update_utc + ").", "success");
+  } catch (error) {
+    clearEstimate("Check amounts", "Enter valid amounts to calculate the invoice.");
+    showMessage(statusBox, error.message, "error");
   }
 }
 
-async function updateRates(){
-  const id = ++requestId;
-  $('fx-update').disabled = true;
-  $('fx-update').textContent = 'Fetching…';
-  $('fx-status').innerHTML = alertBox('Requesting currencyapi.com rates using the server-held API key…','info');
+function showCurrencies() {
+  if (!quote) return;
+  const codes = Object.keys(quote.rates).filter(code => /^[A-Z]{3}$/.test(code) && validRate(quote.rates[code]));
+  const others = codes.filter(code => !popular.includes(code)).sort();
+  const ordered = popular.filter(code => codes.includes(code)).concat(others);
+  const filter = search.value.trim().toLowerCase();
+  const names = new Intl.DisplayNames(["en"], { type: "currency" });
+  currency.textContent = "";
+  for (const code of ordered) {
+    const label = code + " — " + names.of(code);
+    if (label.toLowerCase().includes(filter)) currency.add(new Option(label, code));
+  }
+
+  count.textContent = currency.length + " matching · " + codes.length + " currencies available from ExchangeRate-API.";
+  currency.disabled = currency.length === 0;
+  if (currency.disabled) {
+    currency.add(new Option("No matching currencies", ""));
+  } else {
+    currency.value = selected;
+    if (!currency.value) currency.selectedIndex = 0;
+    selected = currency.value;
+  }
+  calculate();
+}
+
+async function updateRates() {
+  quote = null;
+  currency.disabled = true;
+  convertButton.disabled = true;
+  updateButton.disabled = true;
+  updateButton.textContent = "Fetching…";
+  updated.textContent = "Waiting for ExchangeRate-API.";
+  clearEstimate("Awaiting live rates", "Rates must load before conversion.");
+  showMessage(statusBox, "Requesting daily exchange rates…", "info");
   try {
-    const latest = await loadEGPRates();
-    if (id !== requestId) return;
-    quote = latest;
-    if (!availableCurrencies(quote).includes(currentCurrency)) currentCurrency = 'USD';
-    renderCurrencies();
-    $('fx-status').innerHTML = alertBox(`Rates retrieved from ${quote.provider} (updated ${quote.updated}). Choose a supported currency.`, 'success');
-  } catch(error) {
-    if (id !== requestId) return;
-    quote = null;
-    $('fx-from').replaceChildren(new Option('Rate service unavailable',''));
-    $('fx-from').disabled = true;
-    $('fx-count').textContent = 'Currency list unavailable. Check your currencyapi key and server.';
-    clearResult('No authenticated rate is available. Check your API key and local Python server.');
-    $('fx-updated').textContent = 'No live rate available. Nothing was calculated.';
-    $('fx-status').innerHTML = alertBox(error.message + (error.failures?.length ? ' Details: ' + error.failures.join(' | ') : ''),'error');
-  } finally {
-    if (id === requestId) {
-      $('fx-update').disabled = false;
-      $('fx-update').textContent = 'Update rates';
+    // An explicit refresh must reach the provider, even if Chrome has a cached response.
+    const response = await fetch(endpoint, { cache: "no-store", signal: AbortSignal.timeout(15000) });
+    if (response.status === 429) throw new Error("Rate limit reached. Please retry in 20 minutes.");
+    if (!response.ok) throw new Error("The rate service did not respond successfully.");
+    const data = await response.json();
+    if (!validQuote(data)) throw new Error("The provider did not return a valid current USD and EGP rate table.");
+    quote = data;
+    showCurrencies();
+    // Reuse the daily table on return visits. Currency changes need no new request.
+    try {
+      sessionStorage.setItem(rateKey, JSON.stringify(data));
+    } catch {
+      // Conversion still works without browser caching.
     }
+  } catch (error) {
+    quote = null;
+    try {
+      sessionStorage.removeItem(rateKey);
+    } catch {
+      // Storage can be disabled in private browsing.
+    }
+    currency.textContent = "";
+    currency.add(new Option("Rate service unavailable", ""));
+    currency.disabled = true;
+    convertButton.disabled = true;
+    count.textContent = "Currency list unavailable. Check your connection and retry.";
+    clearEstimate("Rate unavailable", "No current exchange rate is available. Try Update rates again.");
+    updated.textContent = "No live rate available. Nothing was calculated.";
+    showMessage(statusBox, "Rate unavailable. " + error.message, "error");
+  } finally {
+    updateButton.disabled = false;
+    updateButton.textContent = "Update rates";
   }
 }
 
-$('fx-search').addEventListener('input',renderCurrencies);
-$('fx-from').addEventListener('change', () => {currentCurrency = $('fx-from').value;displayCurrentQuote();});
-$('fx-update').addEventListener('click',updateRates);
-$('fx-convert').addEventListener('click',calculate);
-$('fx-invoice').addEventListener('input', () => {if(quote) calculate();});
-$('fx-fees').addEventListener('input', () => {if(quote) calculate();});
-void updateRates();
+updateButton.addEventListener("click", updateRates);
+currency.addEventListener("change", function () {
+  selected = currency.value;
+  calculate();
+});
+search.addEventListener("input", showCurrencies);
+invoice.addEventListener("input", function () {
+  if (quote) calculate();
+});
+fees.addEventListener("input", function () {
+  if (quote) calculate();
+});
+document.querySelector("#fx-form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  calculate();
+});
+
+try {
+  const saved = JSON.parse(sessionStorage.getItem(rateKey));
+  if (validQuote(saved)) quote = saved;
+} catch {
+  // A missing or unreadable cache simply needs a new request.
+}
+if (quote && navigator.onLine) {
+  showCurrencies();
+  if (convertButton.disabled === false) {
+    showMessage(statusBox, "Using the saved daily rates published " + quote.time_last_update_utc + ".", "info");
+  }
+} else {
+  updateRates();
+}

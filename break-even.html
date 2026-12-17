@@ -9,7 +9,142 @@
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="./assets/js/pages/break-even.js"></script>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="./assets/img/profitpulse-logo.png" width="38" height="38" alt="ProfitPulse">
+      <div><strong>ProfitPulse</strong><small>FINANCIAL WORKSPACE</small></div>
+    </div>
+    <div class="workspace">
+      <span class="eyebrow">WORKSPACE</span>
+      <strong>North Star Café</strong>
+      <small>EGP · Egypt</small>
+    </div>
+    <div class="nav-title">WORKSPACE TOOLS</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a class="side-link" href="./index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="side-link" href="./health.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Financial health</span>
+      </a>
+      <a class="side-link" href="./revenue.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 12h5M3 9h18"/></svg>
+        <span>Revenue</span>
+      </a>
+      <a class="side-link" href="./expense-entry.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"/></svg>
+        <span>Record expense</span>
+      </a>
+      <a class="side-link" href="./spending-review.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9zM13 3v8h8a9 9 0 0 0-8-8"/></svg>
+        <span>Spending review</span>
+      </a>
+      <a class="side-link active" aria-current="page" href="./break-even.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+        <span>Break-even</span>
+      </a>
+      <a class="side-link" href="./cash-runway.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 7-7 4 4 7-7M15 7h6v6"/></svg>
+        <span>Cash runway</span>
+      </a>
+      <a class="side-link" href="./scenarios.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+        <span>Scenarios</span>
+      </a>
+      <a class="side-link" href="./supplier-fx.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c6 5 6 13 0 18M12 3c-6 5-6 13 0 18"/></svg>
+        <span>Supplier FX</span>
+      </a>
+    </nav>
+    <footer class="sidebar-bottom">
+      <strong>TEAM 15 · BINF301</strong>
+      <span>Illustrative financial figures</span>
+      <div class="sidebar-bottom-actions">
+        <button class="text-button" id="reset-demo" type="button">Restore demo data</button>
+      </div>
+    </footer>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+  <main class="main">
+    <header class="topbar">
+      <button type="button" id="mobile-menu" class="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <span>North Star Café <b>/</b> Break-even</span>
+      <div class="topbar-meta">NOV 2026 <span class="demo-pill">DEMO</span></div>
+    </header>
+    <div class="main-inner">
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">WORKSPACE <span>/</span> Break-even</div>
+          <h1>Break-even</h1>
+          <p>Product pricing and unit economics</p>
+        </div>
+        <div class="owner">Youssef Lauaie · 19007964</div>
+      </div>
+      <p id="storage-warning" class="alert alert-warning" role="alert" hidden></p>
+      <div class="grid cols-form">
+        <section class="card">
+          <div class="card-heading"><h2>Pricing assumptions</h2></div>
+          <form id="be-form" novalidate>
+            <div class="field">
+              <label for="be-fixed">Monthly fixed costs (EGP) *</label>
+              <input id="be-fixed" type="number" min="0" step="0.01" value="60000" required>
+            </div>
+            <div class="field">
+              <label for="be-price">Selling price / unit (EGP) *</label>
+              <input id="be-price" type="number" min="0.01" step="0.01" value="200" required>
+            </div>
+            <div class="field">
+              <label for="be-variable">Variable cost / unit (EGP) *</label>
+              <input id="be-variable" type="number" min="0" step="0.01" value="80" required>
+            </div>
+            <div class="field">
+              <label for="be-units">Expected unit sales *</label>
+              <input id="be-units" type="number" min="0" step="1" value="530" required>
+            </div>
+            <div class="field">
+              <label for="be-trial">Trial selling price / unit (EGP) *</label>
+              <input id="be-trial" type="number" min="0.01" step="0.01" value="220" required>
+            </div>
+            <div id="be-error" class="form-error" role="status"></div>
+            <button class="btn primary full" type="submit">Apply assumptions</button>
+            <p class="helper">Price must be greater than variable cost.</p>
+          </form>
+        </section>
+        <section class="card">
+          <h2>Break-even result</h2>
+          <div id="be-results" class="gap-top" aria-live="polite">
+            <div class="big-number-card">
+              <div class="large-value accent" id="target"></div>
+              <div class="muted">Minimum units required to cover fixed costs</div>
+            </div>
+            <div class="between gap-bottom">
+              <span>Contribution per unit</span><strong id="contribution"></strong>
+            </div>
+            <div class="between gap-bottom">
+              <span id="profit-label">Expected profit</span><strong id="expected-profit"></strong>
+            </div>
+            <div class="between gap-bottom">
+              <span id="trial-label">Trial price</span><strong id="trial-target"></strong>
+            </div>
+          </div>
+          <p id="be-warning" class="alert alert-warning gap-top" hidden>Enter valid assumptions to see a break-even target.</p>
+          <div class="line-divider"></div>
+          <h3>Sensitivity table</h3>
+          <div id="be-table" class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Unit price</th><th>Unit cost</th><th>Break-even units</th></tr>
+              </thead>
+              <tbody id="price-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="./assets/js/core.js"></script>
+  <script src="./assets/js/pages/break-even.js"></script>
 </body>
 </html>

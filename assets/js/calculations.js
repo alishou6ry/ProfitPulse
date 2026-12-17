@@ -1,22 +1,53 @@
-// Pure, easy-to-test calculations shared by independently owned feature pages.
-export function breakEven(fixed,price,variable){
- if(![fixed,price,variable].every(Number.isFinite)||fixed<0||price<=0||variable<0||price<=variable)throw new Error('Use nonnegative costs and a selling price greater than variable cost.');
- const contribution=price-variable;
- return {contribution,units:Math.ceil(fixed/contribution)};
+// Each chart has six month groups already in its HTML.
+function updateChart(months, primary, secondary, labels) {
+  const minimumHeight = document.querySelector("#cash-chart, #scenario-chart") ? 3 : 2;
+  const groups = document.querySelectorAll(".bar-group");
+  let highest = 1;
+  for (let i = 0; i < 6; i++) {
+    highest = Math.max(highest, Math.abs(primary[i]));
+    if (secondary) highest = Math.max(highest, Math.abs(secondary[i]));
+  }
+
+  for (let i = 0; i < 6; i++) {
+    const date = new Date(months[i] + "-01T12:00:00");
+    groups[i].querySelector("span").textContent = date.toLocaleDateString("en-GB", { month: "short" });
+    const bars = groups[i].querySelectorAll(".bar");
+    for (let j = 0; j < bars.length; j++) {
+      const amount = j === 0 ? primary[i] : secondary[i];
+      const height = Math.abs(amount) / highest * 100;
+      bars[j].style.height = Math.max(minimumHeight, height) + "%";
+      bars[j].title = labels[j] + " · " + monthLabel(months[i]) + " · " + money(amount);
+      bars[j].classList.toggle("bar-negative", amount < 0);
+    }
+  }
 }
-export function profitAtUnits(fixed,price,variable,units){return (price-variable)*units-fixed;}
-export function cashProjection(starting,inflow,outflow,startMonth='2026-12'){
- if(![starting,inflow,outflow].every(Number.isFinite)||[starting,inflow,outflow].some(n=>n<0))throw new Error('Cash and monthly amounts must be zero or greater.');
- const [y,m]=startMonth.split('-').map(Number);let cash=starting;
- return Array.from({length:6},(_,i)=>{const d=new Date(y,m-1+i,1),beginning=cash;cash=beginning+inflow-outflow;
- return {month:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,beginning,inflow,outflow,ending:cash};});
+
+function showHistory(endMonth, sales, expenses) {
+  const months = [];
+  const income = [];
+  const costs = [];
+  for (let i = -5; i <= 0; i++) {
+    const month = monthOffset(endMonth, i);
+    months.push(month);
+    income.push(sum(forMonth(sales, month)));
+    if (expenses) costs.push(sum(forMonth(expenses, month)));
+  }
+  updateChart(months, income, expenses ? costs : null, ["Revenue", "Expenses"]);
 }
-export function adjustedProjection(base,revenuePct,costPct){
- if(!base || ![revenuePct,costPct].every(Number.isFinite)||revenuePct< -100||revenuePct>100||costPct< -100||costPct>200)throw new Error('Scenario changes must stay within the allowed ranges.');
- return cashProjection(base.starting,base.inflow*(1+revenuePct/100),base.outflow*(1+costPct/100),base.startMonth);
-}
-export function firstNegativeMonth(rows){return rows.find(r=>r.ending<0)?.month||null;}
-export function calculateSupplierCost(invoiceAmount,rate,shipping){
- if(![invoiceAmount,rate,shipping].every(Number.isFinite)||invoiceAmount<=0||rate<=0||shipping<0)throw new Error('Enter a positive invoice amount and valid live rate; shipping cannot be negative.');
- return {invoiceEGP:invoiceAmount*rate,totalEGP:invoiceAmount*rate+shipping};
+
+// Carry each closing balance forward. Work in piastres to avoid rounding drift.
+function cashProjection(plan) {
+  const rows = [];
+  let balance = cents(plan.starting);
+  for (let i = 0; i < 6; i++) {
+    const opening = balance;
+    balance = opening + cents(plan.inflow) - cents(plan.outflow);
+    if (!Number.isSafeInteger(balance)) throw new Error("Cash balance is too large.");
+    rows.push({
+      month: monthOffset(plan.startMonth, i),
+      beginning: opening / 100,
+      ending: balance / 100
+    });
+  }
+  return rows;
 }

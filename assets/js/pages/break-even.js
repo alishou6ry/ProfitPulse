@@ -1,14 +1,58 @@
-// Feature 5: Break-Even & Pricing Studio — Youssef Lauaie, 19007964
-import {renderShell,money,inputNumber,alertBox} from '../core.js';
-import {breakEven,profitAtUnits} from '../calculations.js';
-renderShell({active:'break-even.html',title:'Break-even',subtitle:'Product pricing and unit economics',owner:'Youssef Lauaie · 19007964',content:`
-<div class="grid cols-form"><section class="card"><div class="card-heading"><h2>Pricing assumptions</h2></div><form id="be-form" novalidate><div class="field"><label for="be-fixed">Monthly fixed costs (EGP) *</label><input id="be-fixed" type="number" step="0.01" value="60000"></div><div class="field"><label for="be-price">Selling price / unit (EGP) *</label><input id="be-price" type="number" step="0.01" value="200"></div><div class="field"><label for="be-variable">Variable cost / unit (EGP) *</label><input id="be-variable" type="number" step="0.01" value="80"></div><div class="field"><label for="be-units">Expected unit sales *</label><input id="be-units" type="number" step="1" value="530"></div><div class="field"><label for="be-trial">Trial selling price / unit (EGP) *</label><input id="be-trial" type="number" step="0.01" value="220"></div><div id="be-error" class="form-error" role="status"></div><button class="btn primary full" type="submit">Apply assumptions</button><p class="helper">Price must be greater than variable cost.</p></form></section>
-<section class="card"><h2>Break-even result</h2><div id="be-results" class="gap-top"></div><div class="line-divider"></div><h3>Sensitivity table</h3><div id="be-table" class="table-scroll"></div></section></div>`});
-const $=id=>document.getElementById(id);function calculate(){const out=$('be-error');out.textContent='';try{
- const fixed=inputNumber($('be-fixed').value,{allowZero:true,label:'Fixed costs'}),price=inputNumber($('be-price').value,{label:'Selling price'}),variable=inputNumber($('be-variable').value,{allowZero:true,label:'Variable cost'}),units=inputNumber($('be-units').value,{allowZero:true,label:'Expected sales'}),trial=inputNumber($('be-trial').value,{label:'Trial price'});
- if(!Number.isInteger(units))throw new Error('Expected units must be a whole number.');
- const base=breakEven(fixed,price,variable),comparison=breakEven(fixed,trial,variable);
- $('be-results').innerHTML=`<div class="big-number-card"><div class="large-value accent">${base.units.toLocaleString()} units</div><div class="muted">Minimum units required to cover fixed costs</div></div><div class="between gap-bottom"><span>Contribution per unit</span><strong>${money(base.contribution)}</strong></div><div class="between gap-bottom"><span>Expected profit at ${units} units</span><strong class="${profitAtUnits(fixed,price,variable,units)<0?'danger':'positive'}">${money(profitAtUnits(fixed,price,variable,units))}</strong></div><div class="between gap-bottom"><span>Trial price (${money(trial)})</span><strong>${comparison.units} units to break even</strong></div>`;
- const prices=[price*.9,price,trial];$('be-table').innerHTML=`<table><thead><tr><th>Unit price</th><th>Unit cost</th><th>Break-even units</th></tr></thead><tbody>${prices.map(p=>{try{const b=breakEven(fixed,p,variable);return `<tr><td>${money(p)}</td><td>${money(variable)}</td><td>${b.units.toLocaleString()}</td></tr>`;}catch{return `<tr><td>${money(p)}</td><td>${money(variable)}</td><td class="danger">Not possible</td></tr>`;}}).join('')}</tbody></table>`;
- }catch(err){out.textContent=err.message;$('be-results').innerHTML=alertBox('Enter valid assumptions to see a break-even target.','warning');$('be-table').innerHTML='';}}
-$('be-form').addEventListener('submit',e=>{e.preventDefault();calculate()});calculate();
+// Youssef Lauaie · 19007964
+function breakEven(fixed, price, variable) {
+  const margin = cents(price) - cents(variable);
+  if (margin <= 0) throw new Error("Selling price must be greater than variable cost.");
+  return Math.ceil(cents(fixed) / margin);
+}
+
+function calculate() {
+  const errorBox = document.querySelector("#be-error");
+  const table = document.querySelector("#price-rows");
+  table.textContent = "";
+  errorBox.textContent = "";
+  try {
+    const fixed = readAmount("#be-fixed");
+    const price = readAmount("#be-price");
+    const variable = readAmount("#be-variable");
+    const units = readAmount("#be-units");
+    const trial = readAmount("#be-trial");
+    const target = breakEven(fixed, price, variable);
+    if (trial <= variable) throw new Error("Trial price must be greater than variable cost.");
+    const margin = cents(price) - cents(variable);
+    const profit = margin * units - cents(fixed);
+    if (!Number.isSafeInteger(profit)) throw new Error("Expected profit is too large.");
+
+    document.querySelector("#target").textContent = target.toLocaleString() + " units";
+    document.querySelector("#contribution").textContent = money(margin / 100);
+    document.querySelector("#profit-label").textContent = "Expected profit at " + units + " units";
+    const output = document.querySelector("#expected-profit");
+    output.textContent = money(profit / 100);
+    output.className = profit < 0 ? "danger" : "positive";
+    document.querySelector("#trial-label").textContent = "Trial price (" + money(trial) + ")";
+    document.querySelector("#trial-target").textContent = breakEven(fixed, trial, variable) + " units to break even";
+
+    // Compare a 10% discount with the current and trial prices.
+    for (const value of [cents(price * 0.9) / 100, price, trial]) {
+      const row = addRow(table, [money(value), money(variable)]);
+      const cell = row.insertCell();
+      if (value <= variable) {
+        cell.textContent = "Not possible";
+        cell.className = "danger";
+      } else {
+        cell.textContent = breakEven(fixed, value, variable).toLocaleString();
+      }
+    }
+  } catch (error) {
+    errorBox.textContent = error.message;
+  }
+  const invalid = errorBox.textContent !== "";
+  document.querySelector("#be-results").hidden = invalid;
+  document.querySelector("#be-table").hidden = invalid;
+  document.querySelector("#be-warning").hidden = !invalid;
+}
+
+document.querySelector("#be-form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  calculate();
+});
+calculate();

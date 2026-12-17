@@ -9,7 +9,172 @@
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="./assets/js/pages/expense-entry.js"></script>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="./assets/img/profitpulse-logo.png" width="38" height="38" alt="ProfitPulse">
+      <div><strong>ProfitPulse</strong><small>FINANCIAL WORKSPACE</small></div>
+    </div>
+    <div class="workspace">
+      <span class="eyebrow">WORKSPACE</span>
+      <strong>North Star Café</strong>
+      <small>EGP · Egypt</small>
+    </div>
+    <div class="nav-title">WORKSPACE TOOLS</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a class="side-link" href="./index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="side-link" href="./health.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Financial health</span>
+      </a>
+      <a class="side-link" href="./revenue.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 12h5M3 9h18"/></svg>
+        <span>Revenue</span>
+      </a>
+      <a class="side-link active" aria-current="page" href="./expense-entry.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"/></svg>
+        <span>Record expense</span>
+      </a>
+      <a class="side-link" href="./spending-review.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9zM13 3v8h8a9 9 0 0 0-8-8"/></svg>
+        <span>Spending review</span>
+      </a>
+      <a class="side-link" href="./break-even.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+        <span>Break-even</span>
+      </a>
+      <a class="side-link" href="./cash-runway.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 7-7 4 4 7-7M15 7h6v6"/></svg>
+        <span>Cash runway</span>
+      </a>
+      <a class="side-link" href="./scenarios.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+        <span>Scenarios</span>
+      </a>
+      <a class="side-link" href="./supplier-fx.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c6 5 6 13 0 18M12 3c-6 5-6 13 0 18"/></svg>
+        <span>Supplier FX</span>
+      </a>
+    </nav>
+    <footer class="sidebar-bottom">
+      <strong>TEAM 15 · BINF301</strong>
+      <span>Illustrative financial figures</span>
+      <div class="sidebar-bottom-actions">
+        <button class="text-button" id="reset-demo" type="button">Restore demo data</button>
+      </div>
+    </footer>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+  <main class="main">
+    <header class="topbar">
+      <button type="button" id="mobile-menu" class="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <span>North Star Café <b>/</b> Record expense</span>
+      <div class="topbar-meta">NOV 2026 <span class="demo-pill">DEMO</span></div>
+    </header>
+    <div class="main-inner">
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">WORKSPACE <span>/</span> Record expense</div>
+          <h1>Record expense</h1>
+          <p>Add or edit business expenditures</p>
+        </div>
+        <div class="owner">Mohamad Soliman · 19002980</div>
+      </div>
+      <p id="storage-warning" class="alert alert-warning" role="alert" hidden></p>
+      <div class="grid cols-main">
+        <section class="card">
+          <div class="card-heading">
+            <div>
+              <h2 id="expense-form-title">New expense</h2>
+              <p>Record a business cost and assign the correct category.</p>
+            </div>
+          </div>
+          <form id="expense-form" novalidate>
+            <input type="hidden" id="expense-id">
+            <div class="form-grid">
+              <div class="field">
+                <label for="ex-date">Expense date *</label>
+                <input id="ex-date" type="date" value="2026-11-26" required>
+              </div>
+              <div class="field">
+                <label for="ex-description">Description *</label>
+                <input id="ex-description" maxlength="90" placeholder="Office supplies" required>
+              </div>
+              <div class="field">
+                <label for="ex-category">Cost category *</label>
+                <select id="ex-category" required>
+                  <option>Operations</option>
+                  <option>Rent</option>
+                  <option>Payroll</option>
+                  <option>Supplies</option>
+                  <option>Utilities</option>
+                  <option>Transport</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ex-type">Cost type *</label>
+                <select id="ex-type" required>
+                  <option>Variable</option>
+                  <option>Fixed</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ex-vendor">Vendor</label>
+                <input id="ex-vendor" maxlength="90" placeholder="Supplier name">
+              </div>
+              <div class="field">
+                <label for="ex-amount">Amount (EGP) *</label>
+                <input id="ex-amount" type="number" min="0.01" step="0.01" placeholder="2500" required>
+              </div>
+              <div class="field">
+                <label for="ex-payment">Payment method</label>
+                <select id="ex-payment">
+                  <option>Cash</option>
+                  <option>Bank transfer</option>
+                  <option>Card</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ex-notes">Notes</label>
+                <textarea id="ex-notes" maxlength="250" placeholder="Optional notes"></textarea>
+              </div>
+            </div>
+            <div id="expense-error" class="form-error" role="status"></div>
+            <div class="actions">
+              <button type="submit" class="btn primary" id="save-expense">Save expense</button>
+              <button type="button" class="btn" id="cancel-expense" hidden>Cancel edit</button>
+            </div>
+            <div class="helper">Expense amount must be greater than zero.</div>
+          </form>
+        </section>
+        <section class="card">
+          <div class="card-heading">
+            <h2>Recent expenses</h2>
+            <a href="./spending-review.html" class="small accent">Spending review →</a>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Category</th><th>EGP</th><th>Action</th></tr>
+              </thead>
+              <tbody id="expense-recent"></tbody>
+            </table>
+          </div>
+          <template id="edit-action"><button type="button" class="action-link">Edit</button></template>
+          <button id="more-expenses" type="button" class="action-link" hidden>Show all expenses</button>
+          <div class="line-divider"></div>
+          <h3>After saving</h3>
+          <p class="muted">View the expense analysis to identify where costs are concentrated.</p>
+          <a href="./spending-review.html" class="btn">Analyze expenses</a>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="./assets/js/core.js"></script>
+  <script src="./assets/js/pages/expense-entry.js"></script>
 </body>
 </html>

@@ -9,7 +9,180 @@
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="./assets/js/pages/cash-runway.js"></script>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="./assets/img/profitpulse-logo.png" width="38" height="38" alt="ProfitPulse">
+      <div><strong>ProfitPulse</strong><small>FINANCIAL WORKSPACE</small></div>
+    </div>
+    <div class="workspace">
+      <span class="eyebrow">WORKSPACE</span>
+      <strong>North Star Café</strong>
+      <small>EGP · Egypt</small>
+    </div>
+    <div class="nav-title">WORKSPACE TOOLS</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a class="side-link" href="./index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="side-link" href="./health.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Financial health</span>
+      </a>
+      <a class="side-link" href="./revenue.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 12h5M3 9h18"/></svg>
+        <span>Revenue</span>
+      </a>
+      <a class="side-link" href="./expense-entry.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"/></svg>
+        <span>Record expense</span>
+      </a>
+      <a class="side-link" href="./spending-review.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9zM13 3v8h8a9 9 0 0 0-8-8"/></svg>
+        <span>Spending review</span>
+      </a>
+      <a class="side-link" href="./break-even.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+        <span>Break-even</span>
+      </a>
+      <a class="side-link active" aria-current="page" href="./cash-runway.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 7-7 4 4 7-7M15 7h6v6"/></svg>
+        <span>Cash runway</span>
+      </a>
+      <a class="side-link" href="./scenarios.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+        <span>Scenarios</span>
+      </a>
+      <a class="side-link" href="./supplier-fx.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c6 5 6 13 0 18M12 3c-6 5-6 13 0 18"/></svg>
+        <span>Supplier FX</span>
+      </a>
+    </nav>
+    <footer class="sidebar-bottom">
+      <strong>TEAM 15 · BINF301</strong>
+      <span>Illustrative financial figures</span>
+      <div class="sidebar-bottom-actions">
+        <button class="text-button" id="reset-demo" type="button">Restore demo data</button>
+      </div>
+    </footer>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+  <main class="main">
+    <header class="topbar">
+      <button type="button" id="mobile-menu" class="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <span>North Star Café <b>/</b> Cash runway</span>
+      <div class="topbar-meta">NOV 2026 <span class="demo-pill">DEMO</span></div>
+    </header>
+    <div class="main-inner">
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">WORKSPACE <span>/</span> Cash runway</div>
+          <h1>Cash runway</h1>
+          <p>Six-month cash forecast</p>
+        </div>
+        <div class="owner">Youssef Omar · 19001258</div>
+      </div>
+      <p id="storage-warning" class="alert alert-warning" role="alert" hidden></p>
+      <div class="grid grid-4 gap-bottom" id="cash-metrics">
+        <div class="card compact">
+          <div class="metric-label">Opening cash</div>
+          <div class="metric-value" id="opening"></div>
+        </div>
+        <div class="card compact">
+          <div class="metric-label">Monthly inflow</div>
+          <div class="metric-value" id="inflow"></div>
+        </div>
+        <div class="card compact">
+          <div class="metric-label">Monthly outflow</div>
+          <div class="metric-value" id="outflow"></div>
+        </div>
+        <div class="card compact">
+          <div class="metric-label">Est. runway</div>
+          <div class="metric-value" id="runway"></div>
+        </div>
+      </div>
+      <div class="grid cols-main gap-bottom">
+        <section class="card">
+          <div class="card-heading">
+            <div>
+              <h2>Cash balance projection</h2>
+              <p>Forecast uses fixed monthly inflow and outflow assumptions.</p>
+            </div>
+          </div>
+          <div id="cash-chart" class="bar-chart">
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+            <div class="bar-group">
+              <div class="bar-stack"><div class="bar bar-primary"></div></div>
+              <span></span>
+            </div>
+          </div>
+          <div class="gap-top"><div id="cash-message" role="status"></div></div>
+          <div class="gap-top"><a href="./scenarios.html" class="btn">Compare scenarios →</a></div>
+        </section>
+        <section class="card">
+          <div class="card-heading"><h2>Assumptions</h2></div>
+          <form id="cash-form" novalidate>
+            <div class="field">
+              <label for="cash-start">Starting cash (EGP) *</label>
+              <input id="cash-start" type="number" min="0" step="0.01" value="180000" required>
+            </div>
+            <div class="field">
+              <label for="cash-in">Expected monthly inflow (EGP) *</label>
+              <input id="cash-in" type="number" min="0" step="0.01" value="90000" required>
+            </div>
+            <div class="field">
+              <label for="cash-out">Expected monthly outflow (EGP) *</label>
+              <input id="cash-out" type="number" min="0" step="0.01" value="112000" required>
+            </div>
+            <div class="field">
+              <label for="cash-month">First projected month *</label>
+              <input id="cash-month" type="month" value="2026-12" required>
+            </div>
+            <div id="cash-error" class="form-error" role="status"></div>
+            <button class="btn primary full" type="submit">Update forecast</button>
+            <p class="helper">Sample forecast — not a financial guarantee.</p>
+          </form>
+        </section>
+      </div>
+      <section class="card">
+        <div class="card-heading">
+          <div>
+            <h2>Month-by-month calculations</h2>
+            <p>Each month's ending cash becomes the next month's opening cash.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Month</th><th>Beginning cash</th><th>Incoming sales</th><th>Outgoing costs</th><th>Ending cash</th></tr>
+            </thead>
+            <tbody id="cash-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="./assets/js/core.js"></script>
+  <script src="./assets/js/calculations.js"></script>
+  <script src="./assets/js/pages/cash-runway.js"></script>
 </body>
 </html>

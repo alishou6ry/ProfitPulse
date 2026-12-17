@@ -1,23 +1,92 @@
-// Feature 3: Expense Entry & Editing — Mohamad Soliman, 19002980
-import {renderShell,getStore,replaceCollection,uid,money,dateLabel,safe,inputNumber} from '../core.js';
-renderShell({active:'expense-entry.html',title:'Record expense',subtitle:'Add or edit business expenditures',owner:'Mohamad Soliman · 19002980',content:`
-<div class="grid cols-main"><section class="card"><div class="card-heading"><div><h2 id="expense-form-title">New expense</h2><p>Record a business cost and assign the correct category.</p></div></div>
-<form id="expense-form" novalidate><input type="hidden" id="expense-id"><div class="form-grid">
-<div class="field"><label for="ex-date">Expense date *</label><input id="ex-date" type="date" value="2026-11-26"></div>
-<div class="field"><label for="ex-description">Description *</label><input id="ex-description" maxlength="90" placeholder="Office supplies"></div>
-<div class="field"><label for="ex-category">Cost category *</label><select id="ex-category"><option>Operations</option><option>Rent</option><option>Payroll</option><option>Supplies</option><option>Utilities</option><option>Transport</option><option>Other</option></select></div>
-<div class="field"><label for="ex-type">Cost type *</label><select id="ex-type"><option>Variable</option><option>Fixed</option></select></div>
-<div class="field"><label for="ex-vendor">Vendor</label><input id="ex-vendor" maxlength="90" placeholder="Supplier name"></div>
-<div class="field"><label for="ex-amount">Amount (EGP) *</label><input id="ex-amount" type="number" step="0.01" placeholder="2500"></div>
-<div class="field"><label for="ex-payment">Payment method</label><select id="ex-payment"><option>Cash</option><option>Bank transfer</option><option>Card</option><option>Other</option></select></div>
-<div class="field"><label for="ex-notes">Notes</label><textarea id="ex-notes" maxlength="250" placeholder="Optional notes"></textarea></div></div>
-<div id="expense-error" class="form-error" role="status"></div><div class="actions"><button type="submit" class="btn primary" id="save-expense">Save expense</button><button type="button" class="btn hidden" id="cancel-expense">Cancel edit</button></div><div class="helper">Expense amount must be greater than zero.</div></form></section>
-<section class="card"><div class="card-heading"><h2>Recent expenses</h2><a href="./spending-review.html" class="small accent">Spending review →</a></div><div class="table-scroll"><table><thead><tr><th>Date</th><th>Category</th><th>EGP</th><th>Action</th></tr></thead><tbody id="expense-recent"></tbody></table></div><div class="line-divider"></div><h3>After saving</h3><p class="muted">View the expense analysis to identify where costs are concentrated.</p><a href="./spending-review.html" class="btn">Analyze expenses</a></section></div>`});
-const $=id=>document.getElementById(id),fields=['date','description','category','type','vendor','amount','payment','notes'];
-function render(){const items=[...getStore().expenses].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);$('expense-recent').innerHTML=items.length?items.map(x=>`<tr><td>${safe(dateLabel(x.date))}</td><td>${safe(x.category)}</td><td>${money(x.amount)}</td><td><button type="button" class="action-link" data-edit="${safe(x.id)}">Edit</button></td></tr>`).join(''):'<tr><td colspan="4" class="empty">No expenses recorded.</td></tr>';
- $('expense-recent').querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>{const ex=getStore().expenses.find(x=>x.id===btn.dataset.edit);if(!ex)return;$('expense-id').value=ex.id;fields.forEach(f=>{const el=$('ex-'+f);el.value=String(ex[f]??'')});$('expense-form-title').textContent='Edit expense';$('save-expense').textContent='Save changes';$('cancel-expense').classList.remove('hidden');$('expense-error').textContent='';$('ex-description').focus();window.scrollTo({top:0,behavior:'smooth'});}));}
-function reset(){ $('expense-form').reset();$('ex-date').value='2026-11-26';$('expense-id').value='';$('expense-form-title').textContent='New expense';$('save-expense').textContent='Save expense';$('cancel-expense').classList.add('hidden');}
-$('cancel-expense').addEventListener('click',()=>{reset();$('expense-error').textContent='';});
-$('expense-form').addEventListener('submit',e=>{e.preventDefault();const out=$('expense-error');out.textContent='';try{const record={};fields.forEach(f=>record[f]=$('ex-'+f).value.trim());record.amount=inputNumber(record.amount,{label:'Expense amount'});if(!record.date||!record.description||!record.category||!record.type)throw new Error('Date, description, category and cost type are required.');
- const s=getStore(),id=$('expense-id').value;if(id){const idx=s.expenses.findIndex(x=>x.id===id);if(idx<0)throw new Error('Expense not found.');s.expenses[idx]={...record,id};}else s.expenses.push({...record,id:uid()});
- replaceCollection('expenses',s.expenses);reset();out.className='form-success';out.textContent=id?'Expense updated successfully.':'Expense saved successfully.';render();}catch(err){out.className='form-error';out.textContent=err.message;}});render();
+// Mohamad Soliman · 19002980
+const expenseForm = document.querySelector("#expense-form");
+const expenseId = document.querySelector("#expense-id");
+const expenseMessage = document.querySelector("#expense-error");
+const cancelButton = document.querySelector("#cancel-expense");
+const moreButton = document.querySelector("#more-expenses");
+const fields = ["date", "description", "category", "type", "vendor", "amount", "payment", "notes"];
+let showAll = false;
+
+function editExpense(item) {
+  expenseId.value = item.id;
+  for (const field of fields) {
+    document.querySelector("#ex-" + field).value = item[field];
+  }
+  document.querySelector("#expense-form-title").textContent = "Edit expense";
+  document.querySelector("#save-expense").textContent = "Save changes";
+  cancelButton.hidden = false;
+  expenseMessage.textContent = "";
+  document.querySelector("#ex-description").focus();
+  window.scrollTo(0, 0);
+}
+
+function showExpenses() {
+  const items = readRecords().expenses.sort(newestFirst);
+  const table = document.querySelector("#expense-recent");
+  table.textContent = "";
+  moreButton.hidden = items.length <= 8;
+  moreButton.textContent = showAll ? "Show recent expenses" : "Show all expenses";
+  if (!items.length) emptyRow(table, "No expenses recorded.");
+  for (const item of showAll ? items : items.slice(0, 8)) {
+    const row = addRow(table, [dateLabel(item.date), item.category, money(item.amount)]);
+    const button = document.querySelector("#edit-action").content.querySelector("button").cloneNode(true);
+    button.title = item.description;
+    button.addEventListener("click", function () {
+      editExpense(item);
+    });
+    row.insertCell().appendChild(button);
+  }
+}
+
+function clearExpense() {
+  expenseForm.reset();
+  expenseId.value = "";
+  document.querySelector("#expense-form-title").textContent = "New expense";
+  document.querySelector("#save-expense").textContent = "Save expense";
+  cancelButton.hidden = true;
+  expenseMessage.textContent = "";
+}
+
+moreButton.addEventListener("click", function () {
+  showAll = !showAll;
+  showExpenses();
+});
+cancelButton.addEventListener("click", clearExpense);
+expenseForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+  expenseMessage.textContent = "";
+  try {
+    const item = {};
+    for (const field of fields) {
+      item[field] = document.querySelector("#ex-" + field).value.trim();
+    }
+    if (!validMonth(item.date.slice(0, -3))) throw new Error("Choose a valid expense date.");
+    if (!item.description) throw new Error("Enter an expense description.");
+    if (!item.category) throw new Error("Choose a cost category.");
+    if (!item.type) throw new Error("Choose a cost type.");
+    item.amount = readAmount("#ex-amount");
+
+    const data = readRecords();
+    if (data.unreadable) return;
+    const id = expenseId.value;
+    if (id) {
+      const index = data.expenses.findIndex(expense => expense.id === id);
+      if (index < 0) throw new Error("This expense no longer exists.");
+      item.id = id;
+      data.expenses[index] = item;
+    } else {
+      item.id = "expense-" + Date.now();
+      data.expenses.push(item);
+    }
+    if (!saveData(APP_KEY, data)) return;
+    clearExpense();
+    expenseMessage.className = "form-success";
+    expenseMessage.textContent = id ? "Expense updated successfully." : "Expense saved successfully.";
+    showExpenses();
+  } catch (error) {
+    expenseMessage.className = "form-error";
+    expenseMessage.textContent = error.message;
+  }
+});
+
+showExpenses();

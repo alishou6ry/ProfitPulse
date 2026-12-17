@@ -1,19 +1,68 @@
-// Feature 6: Six-Month Cash Runway — Youssef Omar, 19001258
-import {renderShell,money,inputNumber,alertBox,FORECAST_KEY,safe,monthLabel} from '../core.js';
-import {cashProjection,firstNegativeMonth} from '../calculations.js';
-renderShell({active:'cash-runway.html',title:'Cash runway',subtitle:'Six-month cash forecast',owner:'Youssef Omar · 19001258',content:`
-<div class="grid grid-4 gap-bottom" id="cash-metrics"></div><div class="grid cols-main gap-bottom"><section class="card"><div class="card-heading"><div><h2>Cash balance projection</h2><p>Forecast uses fixed monthly inflow and outflow assumptions.</p></div></div><div id="cash-chart"></div><div id="cash-message" class="gap-top"></div><div class="gap-top"><a href="./scenarios.html" class="btn">Compare scenarios →</a></div></section>
-<section class="card"><div class="card-heading"><h2>Assumptions</h2></div><form id="cash-form" novalidate><div class="field"><label for="cash-start">Starting cash (EGP) *</label><input id="cash-start" type="number" step="0.01" value="180000"></div><div class="field"><label for="cash-in">Expected monthly inflow (EGP) *</label><input id="cash-in" type="number" step="0.01" value="90000"></div><div class="field"><label for="cash-out">Expected monthly outflow (EGP) *</label><input id="cash-out" type="number" step="0.01" value="112000"></div><div class="field"><label for="cash-month">First projected month *</label><input id="cash-month" type="month" value="2026-12"></div><div id="cash-error" class="form-error" role="status"></div><button class="btn primary full" type="submit">Update forecast</button><p class="helper">Sample forecast — not a financial guarantee.</p></form></section></div>
-<section class="card"><div class="card-heading"><div><h2>Month-by-month calculations</h2><p>Each month's ending cash becomes the next month's opening cash.</p></div></div><div class="table-scroll"><table><thead><tr><th>Month</th><th>Beginning cash</th><th>Incoming sales</th><th>Outgoing costs</th><th>Ending cash</th></tr></thead><tbody id="cash-table"></tbody></table></div></section>`});
-const $=id=>document.getElementById(id);
-let saved;try{saved=JSON.parse(localStorage.getItem(FORECAST_KEY)||'null')}catch{saved=null};if(saved&&Object.keys(saved).length){$('cash-start').value=saved.starting;$('cash-in').value=saved.inflow;$('cash-out').value=saved.outflow;$('cash-month').value=saved.startMonth;}
-function render(config,save=false){const rows=cashProjection(config.starting,config.inflow,config.outflow,config.startMonth);if(save)localStorage.setItem(FORECAST_KEY,JSON.stringify(config));
- const burn=config.outflow-config.inflow,firstNegative=firstNegativeMonth(rows),runway=burn<=0?'Sustainable':config.starting===0?'0 months':(config.starting/burn).toFixed(1)+' months';
- $('cash-metrics').innerHTML=[['Opening cash',money(config.starting)],['Monthly inflow',money(config.inflow)],['Monthly outflow',money(config.outflow)],['Est. runway',runway]].map(([name,v])=>`<div class="card compact"><div class="metric-label">${name}</div><div class="metric-value">${v}</div></div>`).join('');
- const highest=Math.max(1,...rows.map(r=>Math.abs(r.ending)));$('cash-chart').innerHTML=`<div class="bar-chart" style="--chart-height:170px">${rows.map(r=>`<div class="bar-group"><div class="bar-stack"><div class="bar ${r.ending<0?'bar-negative':'bar-primary'}" style="height:${Math.max(3,Math.abs(r.ending)/highest*100)}%" title="${safe(monthLabel(r.month))}: ${safe(money(r.ending))}"></div></div><span>${safe(new Date(r.month+'-01T12:00:00').toLocaleDateString('en-GB',{month:'short'}))}</span></div>`).join('')}</div>`;
- $('cash-message').innerHTML=firstNegative?alertBox(`Warning: projected cash first becomes negative in ${monthLabel(firstNegative)}.`,'error'):alertBox(`Projected month-six closing cash: ${money(rows.at(-1).ending)}. No negative month in this six-month window.`,'success');
- $('cash-table').innerHTML=rows.map(r=>`<tr><td>${safe(monthLabel(r.month))}</td><td>${money(r.beginning)}</td><td>${money(r.inflow)}</td><td>${money(r.outflow)}</td><td class="${r.ending<0?'table-negative':''}">${money(r.ending)}</td></tr>`).join('');
+// Youssef Omar · 19001258
+const startingInput = document.querySelector("#cash-start");
+const inflowInput = document.querySelector("#cash-in");
+const outflowInput = document.querySelector("#cash-out");
+const firstMonth = document.querySelector("#cash-month");
+const cashMessage = document.querySelector("#cash-message");
+
+function updateForecast() {
+  const errorBox = document.querySelector("#cash-error");
+  const table = document.querySelector("#cash-table");
+  errorBox.textContent = "";
+  table.textContent = "";
+  try {
+    const plan = {
+      starting: readAmount("#cash-start"),
+      inflow: readAmount("#cash-in"),
+      outflow: readAmount("#cash-out"),
+      startMonth: firstMonth.value
+    };
+    if (!validMonth(plan.startMonth)) throw new Error("Choose a valid first forecast month.");
+    const rows = cashProjection(plan);
+    saveData(FORECAST_KEY, plan);
+
+    const burn = cents(plan.outflow) - cents(plan.inflow);
+    let runway = "Sustainable";
+    if (burn > 0) {
+      runway = (cents(plan.starting) / burn).toFixed(1) + " months";
+    }
+    document.querySelector("#opening").textContent = money(plan.starting);
+    document.querySelector("#inflow").textContent = money(plan.inflow);
+    document.querySelector("#outflow").textContent = money(plan.outflow);
+    document.querySelector("#runway").textContent = runway;
+    updateChart(rows.map(row => row.month), rows.map(row => row.ending), null, ["Cash"]);
+
+    for (const row of rows) {
+      const line = addRow(table, [
+        monthLabel(row.month), money(row.beginning), money(plan.inflow), money(plan.outflow), money(row.ending)
+      ]);
+      if (row.ending < 0) line.cells[4].className = "table-negative";
+    }
+    const firstLoss = rows.find(row => row.ending < 0);
+    if (firstLoss) {
+      showMessage(cashMessage, "Warning: projected cash first becomes negative in " + monthLabel(firstLoss.month) + ".", "error");
+    } else {
+      showMessage(cashMessage, "Projected month-six closing cash: " + money(rows[5].ending) +
+        ". No negative month in this six-month window.", "success");
+    }
+  } catch (error) {
+    errorBox.textContent = error.message;
+    showMessage(cashMessage, "Invalid inputs. Forecast has not been recalculated.", "warning");
+  }
+  document.querySelector("#cash-metrics").hidden = errorBox.textContent !== "";
+  document.querySelector("#cash-chart").hidden = errorBox.textContent !== "";
 }
-$('cash-form').addEventListener('submit',e=>{e.preventDefault();$('cash-error').textContent='';try{const starting=inputNumber($('cash-start').value,{allowZero:true,label:'Starting cash'}),inflow=inputNumber($('cash-in').value,{allowZero:true,label:'Monthly inflow'}),outflow=inputNumber($('cash-out').value,{allowZero:true,label:'Monthly outflow'}),startMonth=$('cash-month').value;if(!/^\d{4}-\d{2}$/.test(startMonth))throw new Error('Choose a valid first forecast month.');render({starting,inflow,outflow,startMonth},true);}catch(err){$('cash-error').textContent=err.message;$('cash-metrics').innerHTML='';$('cash-chart').innerHTML='';$('cash-table').innerHTML='';$('cash-message').innerHTML=alertBox('Invalid inputs. Forecast has not been recalculated.','warning');}});
-// For the illustrated first run, save valid assumptions so the Scenarios page has a base forecast.
-render(saved?.startMonth?saved:{starting:180000,inflow:90000,outflow:112000,startMonth:'2026-12'},true);
+
+document.querySelector("#cash-form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  updateForecast();
+});
+
+const saved = readForecast();
+if (saved) {
+  startingInput.value = saved.starting;
+  inflowInput.value = saved.inflow;
+  outflowInput.value = saved.outflow;
+  firstMonth.value = saved.startMonth;
+}
+updateForecast();

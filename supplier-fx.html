@@ -9,7 +9,150 @@
   <link rel="stylesheet" href="./assets/css/style.css" />
 </head>
 <body>
-  <div id="app"></div>
-  <script type="module" src="./assets/js/pages/supplier-fx.js"></script>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img src="./assets/img/profitpulse-logo.png" width="38" height="38" alt="ProfitPulse">
+      <div><strong>ProfitPulse</strong><small>FINANCIAL WORKSPACE</small></div>
+    </div>
+    <div class="workspace">
+      <span class="eyebrow">WORKSPACE</span>
+      <strong>North Star Café</strong>
+      <small>EGP · Egypt</small>
+    </div>
+    <div class="nav-title">WORKSPACE TOOLS</div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <a class="side-link" href="./index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </a>
+      <a class="side-link" href="./health.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+        <span>Financial health</span>
+      </a>
+      <a class="side-link" href="./revenue.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M16 12h5M3 9h18"/></svg>
+        <span>Revenue</span>
+      </a>
+      <a class="side-link" href="./expense-entry.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8"/></svg>
+        <span>Record expense</span>
+      </a>
+      <a class="side-link" href="./spending-review.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9zM13 3v8h8a9 9 0 0 0-8-8"/></svg>
+        <span>Spending review</span>
+      </a>
+      <a class="side-link" href="./break-even.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
+        <span>Break-even</span>
+      </a>
+      <a class="side-link" href="./cash-runway.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 7-7 4 4 7-7M15 7h6v6"/></svg>
+        <span>Cash runway</span>
+      </a>
+      <a class="side-link" href="./scenarios.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+        <span>Scenarios</span>
+      </a>
+      <a class="side-link active" aria-current="page" href="./supplier-fx.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c6 5 6 13 0 18M12 3c-6 5-6 13 0 18"/></svg>
+        <span>Supplier FX</span>
+      </a>
+    </nav>
+    <footer class="sidebar-bottom">
+      <strong>TEAM 15 · BINF301</strong>
+      <span>Illustrative financial figures</span>
+      <div class="sidebar-bottom-actions">
+        <button class="text-button" id="reset-demo" type="button">Restore demo data</button>
+      </div>
+    </footer>
+  </aside>
+  <div class="backdrop" id="backdrop"></div>
+  <main class="main">
+    <header class="topbar">
+      <button type="button" id="mobile-menu" class="mobile-menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">☰</button>
+      <span>North Star Café <b>/</b> Supplier FX</span>
+      <div class="topbar-meta">NOV 2026 <span class="demo-pill">DEMO</span></div>
+    </header>
+    <div class="main-inner">
+      <div class="page-heading">
+        <div>
+          <div class="breadcrumb">WORKSPACE <span>/</span> Supplier FX</div>
+          <h1>Supplier FX</h1>
+          <p>Foreign supplier cost estimator</p>
+        </div>
+        <div class="owner">Ali Shoukry · 19001391</div>
+      </div>
+      <p id="storage-warning" class="alert alert-warning" role="alert" hidden></p>
+      <div class="grid cols-form">
+        <section class="card">
+          <div class="card-heading">
+            <div>
+              <h2>Supplier invoice</h2>
+              <p>Convert a supplier invoice to EGP using daily reference rates from ExchangeRate-API.</p>
+            </div>
+          </div>
+          <form id="fx-form" novalidate>
+            <div class="field">
+              <label for="fx-invoice">Invoice amount *</label>
+              <input id="fx-invoice" type="number" step="any" min="0" value="1000" required>
+            </div>
+            <div class="field">
+              <label for="fx-search">Find a currency</label>
+              <input id="fx-search" type="search" autocomplete="off" placeholder="Search by code or name, e.g. EUR, rupee…" aria-describedby="fx-count">
+            </div>
+            <div class="field">
+              <label for="fx-from">From currency *</label>
+              <select id="fx-from" disabled required aria-describedby="fx-count">
+                <option value="">Loading supported currencies…</option>
+              </select>
+              <div class="helper" id="fx-count">Retrieving available currencies from the live rate provider…</div>
+            </div>
+            <div class="field">
+              <label for="fx-to">To currency</label>
+              <input id="fx-to" value="EGP — Egyptian Pound" disabled>
+            </div>
+            <div class="field">
+              <label for="fx-fees">Shipping &amp; fees (EGP)</label>
+              <input id="fx-fees" type="number" step="0.01" min="0" value="1500" required>
+            </div>
+            <div class="actions">
+              <button id="fx-update" type="button" class="btn">Update rates</button>
+              <button id="fx-convert" type="submit" class="btn primary" disabled>Estimate total cost</button>
+            </div>
+          </form>
+          <div class="gap-top"><div id="fx-status" role="status" aria-live="polite"></div></div>
+          <div class="helper">Rates update daily. Your bank’s exchange rate and fees may differ.</div>
+        </section>
+        <section class="card">
+          <div class="card-heading"><h2>Estimated supplier cost</h2></div>
+          <div id="fx-results" aria-live="polite">
+            <div class="big-number-card">
+              <div class="large-value accent placeholder" id="fx-total">Awaiting live rates</div>
+              <div class="muted" id="fx-summary">Rates must load before conversion.</div>
+            </div>
+            <div id="fx-breakdown" hidden>
+              <div class="between gap-bottom">
+                <span>Exchange rate used</span><strong id="fx-rate"></strong>
+              </div>
+              <div class="between gap-bottom">
+                <span>Invoice amount</span><strong id="fx-subtotal"></strong>
+              </div>
+              <div class="between">
+                <span>Shipping and fees</span><strong id="fx-shipping"></strong>
+              </div>
+            </div>
+          </div>
+          <div class="line-divider"></div>
+          <div id="fx-updated" class="note">No rate data loaded.</div>
+          <div class="footer-attribution" id="fx-attribution">
+            <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a>
+            · Official provider timestamp shown above
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="./assets/js/core.js"></script>
+  <script src="./assets/js/pages/supplier-fx.js"></script>
 </body>
 </html>
